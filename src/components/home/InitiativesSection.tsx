@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { CLUBS_DATA } from "@/data/clubsData";
@@ -8,9 +8,19 @@ import { CLUBS_DATA } from "@/data/clubsData";
 export default function InitiativesSection() {
   const [activeAccordion, setActiveAccordion] = useState<number>(0);
 
+  // Auto-cycle expanding club panels on mobile/tablet so each expands automatically without hover
+  useEffect(() => {
+    const interval = setInterval(() => {
+      if (typeof window !== "undefined" && window.innerWidth < 1024) {
+        setActiveAccordion((prev) => (prev + 1) % CLUBS_DATA.length);
+      }
+    }, 3200);
+    return () => clearInterval(interval);
+  }, []);
+
   return (
     <section
-      className="py-16 sm:py-20 lg:py-24 bg-[#FDFCF7] relative border-t border-slate-200/80 overflow-hidden"
+      className="py-14 sm:py-20 lg:py-24 bg-[#FDFCF7] relative border-t border-slate-200/80 overflow-hidden"
       id="clubs"
       aria-label="Student Clubs, NCC Cadet Wing & NSS Community Outreach"
     >
@@ -38,8 +48,8 @@ export default function InitiativesSection() {
           </Link>
         </div>
 
-        {/* Interactive Expanding Photo Image Viewer */}
-        <div className="flex gap-2.5 sm:gap-4 h-[340px] sm:h-[420px] md:h-[480px] w-full">
+        {/* Interactive Expanding Photo Image Viewer (Vertical auto-expanding on mobile, horizontal hover on desktop) */}
+        <div className="flex flex-col lg:flex-row gap-2.5 sm:gap-4 h-[520px] sm:h-[560px] lg:h-[480px] w-full">
           {CLUBS_DATA.map((item, idx) => {
             const isActive = idx === activeAccordion;
 
@@ -48,10 +58,19 @@ export default function InitiativesSection() {
                 key={item.slug}
                 href={`/clubs/${item.slug}`}
                 onMouseEnter={() => setActiveAccordion(idx)}
-                onClick={() => setActiveAccordion(idx)}
-                className={`relative h-full overflow-hidden transition-all duration-700 ease-[cubic-bezier(0.25,1,0.5,1)] rounded-tl-[24px] rounded-br-[24px] rounded-tr-none rounded-bl-none border-2 cursor-pointer shadow-none group ${
+                onClick={(e) => {
+                  if (
+                    typeof window !== "undefined" &&
+                    window.innerWidth < 1024 &&
+                    !isActive
+                  ) {
+                    e.preventDefault();
+                    setActiveAccordion(idx);
+                  }
+                }}
+                className={`relative w-full lg:w-auto lg:h-full overflow-hidden transition-all duration-700 ease-[cubic-bezier(0.25,1,0.5,1)] rounded-tl-[20px] rounded-br-[20px] lg:rounded-tl-[24px] lg:rounded-br-[24px] rounded-tr-none rounded-bl-none border-2 cursor-pointer shadow-none group ${
                   isActive
-                    ? "flex-[4] sm:flex-[5] lg:flex-[6] border-[#FFD700]"
+                    ? "flex-[5] lg:flex-[6] border-[#FFD700]"
                     : "flex-1 border-slate-200/90 hover:border-slate-400"
                 }`}
               >
@@ -65,16 +84,28 @@ export default function InitiativesSection() {
 
                 {/* Dark Gradient Overlay for Contrast */}
                 <div
-                  className={`absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent transition-opacity duration-500 ${
-                    isActive ? "opacity-100" : "opacity-75"
+                  className={`absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent transition-opacity duration-500 ${
+                    isActive ? "opacity-100" : "opacity-80"
                   }`}
                 />
 
                 {/* Diagonal Light Sweep Sheen on Hover */}
                 <div className="absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-1000 bg-gradient-to-r from-transparent via-white/20 to-transparent pointer-events-none z-10" />
 
-                {/* Bottom Title Label */}
-                <div className="absolute bottom-4 sm:bottom-6 left-3 sm:left-5 right-3 sm:right-5 z-20">
+                {/* Collapsed Mobile Strip Title (visible when not expanded on mobile) */}
+                {!isActive && (
+                  <div className="lg:hidden absolute inset-0 flex items-center justify-between px-4 z-20">
+                    <span className="font-heading text-xs font-bold text-white truncate">
+                      {item.shortTitle}
+                    </span>
+                    <span className="text-[10px] font-bold text-[#FFD700] uppercase tracking-wider shrink-0">
+                      {item.badge}
+                    </span>
+                  </div>
+                )}
+
+                {/* Expanded Title Label */}
+                <div className="absolute bottom-3.5 sm:bottom-5 lg:bottom-6 left-4 sm:left-5 right-4 sm:right-5 z-20">
                   <div
                     className={`transition-all duration-500 overflow-hidden whitespace-nowrap ${
                       isActive
@@ -85,7 +116,7 @@ export default function InitiativesSection() {
                     <span className="text-[10px] sm:text-xs font-bold text-[#FFD700] tracking-wider uppercase block">
                       {item.badge}
                     </span>
-                    <span className="font-heading text-sm sm:text-lg font-bold text-white block">
+                    <span className="font-heading text-base sm:text-lg font-bold text-white block">
                       {item.shortTitle}
                     </span>
                   </div>

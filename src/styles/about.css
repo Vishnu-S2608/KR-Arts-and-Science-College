@@ -1015,11 +1015,11 @@
 
   .split-seam-seal {
     position: absolute;
-    top: 12px;
-    right: 12px;
-    left: auto;
+    top: 50%;
+    left: 50%;
+    right: auto;
     bottom: auto;
-    transform: none;
+    transform: translate(-50%, -50%);
     width: 80px;
     height: 80px;
   }

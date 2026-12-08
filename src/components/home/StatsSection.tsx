@@ -125,8 +125,8 @@ export default function StatsSection() {
           aria-hidden="true"
         />
 
-        {/* ROW 1: 3 Stats with Vertical Dividers */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-0">
+        {/* ROW 1: 3 Stats (2 columns on mobile, 3 on md+) */}
+        <div className="grid grid-cols-2 md:grid-cols-3 gap-x-5 gap-y-7 md:gap-0">
           {ROW_1_DATA.map((item, idx) => (
             <div
               key={idx}
@@ -162,8 +162,8 @@ export default function StatsSection() {
           aria-hidden="true"
         />
 
-        {/* ROW 2: 3 Stats with Vertical Dividers */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-0">
+        {/* ROW 2: 3 Stats (2 columns on mobile, 3 on md+) */}
+        <div className="grid grid-cols-2 md:grid-cols-3 gap-x-5 gap-y-7 md:gap-0">
           {ROW_2_DATA.map((item, idx) => (
             <div
               key={idx}
@@ -198,7 +198,7 @@ export default function StatsSection() {
             Open Architectural Tier: Seamless, unboxed, matching the stats above
             ======================================================== */}
         <div className="mt-10 sm:mt-12 pt-8 border-t border-white/15">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-0">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-5 gap-y-7 lg:gap-0">
             {/* Pillar 1: Madurai Kamaraj University */}
             <div className="group flex flex-col justify-between lg:pr-8 lg:border-r lg:border-white/15 transition-all duration-300 hover:-translate-y-1 relative">
               <div>

@@ -3,7 +3,7 @@
 import { useEffect, useState, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Phone, ChevronDown, Menu, X, ArrowRight } from "lucide-react";
+import { ChevronDown, Menu, X, ArrowRight } from "lucide-react";
 
 interface NavItem {
   id: string;
@@ -28,6 +28,10 @@ const NAV_ITEMS: NavItem[] = [
 export default function Navbar() {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [mobileAcademicsOpen, setMobileAcademicsOpen] = useState(false);
+  const [openMobileDept, setOpenMobileDept] = useState<
+    "arts" | "science" | "aviation" | "commerce" | null
+  >(null);
   const [academicsDropdown, setAcademicsDropdown] = useState(false);
   const [scrolled, setScrolled] = useState(false);
 
@@ -475,131 +479,155 @@ export default function Navbar() {
         </div>
       </nav>
 
-      {/* MOBILE OVERLAY DRAWER */}
+      {/* MOBILE OVERLAY DRAWER (Matches Desktop Nav Items + Collapsible Academics & Departments) */}
       {mobileOpen && (
-        <div className="lg:hidden fixed inset-0 top-[65px] bg-white/95 backdrop-blur-xl z-50 flex flex-col p-6 overflow-y-auto animate-in slide-in-from-right duration-200">
-          <div className="flex flex-col gap-2">
+        <div className="lg:hidden fixed inset-0 top-[65px] bg-white/95 backdrop-blur-xl z-50 flex flex-col p-5 overflow-y-auto animate-in slide-in-from-right duration-200">
+          <div className="flex flex-col gap-1.5">
+            {/* 1. Home */}
             <Link
               href="/"
-              className="p-3 text-base font-semibold text-black rounded-xl hover:bg-[#FBF2D4]/50 hover:text-black"
+              className="p-3.5 text-base font-bold text-[#021B4E] rounded-xl hover:bg-[#FBF2D4]/60 flex items-center justify-between"
               onClick={(e) => {
                 closeMobile();
                 scrollToTop(e);
               }}
             >
-              Home
+              <span>Home</span>
             </Link>
 
-            {/* Department Accordion in Mobile */}
-            <div className="p-3 bg-slate-50 rounded-xl space-y-3">
-              <div className="flex items-center justify-between border-b border-slate-200 pb-1.5">
-                <span className="text-xs font-bold text-slate-500 uppercase tracking-wider block">
-                  11 Academic Programmes
-                </span>
+            {/* 2. Academics (Collapsed by default, expands on down-arrow click) */}
+            <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 overflow-hidden">
+              <div className="flex items-center justify-between p-3.5">
                 <Link
                   href="/academics"
-                  className="text-xs font-bold text-black hover:underline"
+                  className="text-base font-bold text-[#021B4E] flex-1"
                   onClick={closeMobile}
                 >
-                  View All &rarr;
+                  Academics
                 </Link>
+                <button
+                  type="button"
+                  onClick={() => setMobileAcademicsOpen((prev) => !prev)}
+                  aria-label="Toggle Academics programmes"
+                  aria-expanded={mobileAcademicsOpen}
+                  className="p-1.5 rounded-lg bg-white border border-slate-200 text-[#021B4E] hover:bg-[#FBF2D4] transition-colors cursor-pointer"
+                >
+                  <ChevronDown
+                    className={`w-4 h-4 transition-transform duration-200 ${
+                      mobileAcademicsOpen ? "rotate-180" : ""
+                    }`}
+                  />
+                </button>
               </div>
 
-              <div>
-                <span className="text-xs font-extrabold text-black uppercase tracking-wider block mb-1">
-                  Arts
-                </span>
-                <div className="grid grid-cols-1 gap-1 pl-2">
-                  {artsDepts.map((d) => (
+              {mobileAcademicsOpen && (
+                <div className="px-3 pb-3 pt-1 space-y-2 border-t border-slate-200/80">
+                  <div className="flex items-center justify-between px-1 py-1">
+                    <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                      11 Programmes
+                    </span>
                     <Link
-                      key={d.id}
-                      href={d.href}
-                      className="py-1 text-sm font-medium text-black hover:text-black flex items-center gap-2"
+                      href="/academics"
+                      className="text-xs font-bold text-[#0334A0] hover:underline"
                       onClick={closeMobile}
                     >
-                      <span className="w-1.5 h-1.5 rounded-full bg-[#FFD700] shrink-0" />
-                      <span>{d.label}</span>
+                      View All &rarr;
                     </Link>
-                  ))}
-                </div>
-              </div>
+                  </div>
 
-              <div>
-                <span className="text-xs font-extrabold text-black uppercase tracking-wider block mb-1">
-                  Science
-                </span>
-                <div className="grid grid-cols-1 gap-1 pl-2">
-                  {scienceDepts.map((d) => (
-                    <Link
-                      key={d.id}
-                      href={d.href}
-                      className="py-1 text-sm font-medium text-black hover:text-black flex items-center gap-2"
-                      onClick={closeMobile}
-                    >
-                      <span className="w-1.5 h-1.5 rounded-full bg-[#FFD700] shrink-0" />
-                      <span>{d.label}</span>
-                    </Link>
-                  ))}
-                </div>
-              </div>
+                  {(
+                    [
+                      { key: "arts", title: "Arts", items: artsDepts },
+                      { key: "science", title: "Science", items: scienceDepts },
+                      { key: "aviation", title: "Aviation", items: aviationDepts },
+                      { key: "commerce", title: "Commerce", items: commerceDepts },
+                    ] as const
+                  ).map((dept) => {
+                    const isDeptOpen = openMobileDept === dept.key;
+                    return (
+                      <div
+                        key={dept.key}
+                        className="rounded-lg bg-white border border-slate-200/80 overflow-hidden"
+                      >
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setOpenMobileDept((prev) =>
+                              prev === dept.key ? null : dept.key
+                            )
+                          }
+                          aria-expanded={isDeptOpen}
+                          className="w-full flex items-center justify-between px-3 py-2.5 text-left cursor-pointer hover:bg-slate-50"
+                        >
+                          <span className="text-xs font-extrabold text-[#021B4E] uppercase tracking-wider">
+                            {dept.title}
+                          </span>
+                          <ChevronDown
+                            className={`w-4 h-4 text-slate-500 transition-transform duration-200 ${
+                              isDeptOpen ? "rotate-180 text-[#021B4E]" : ""
+                            }`}
+                          />
+                        </button>
 
-              <div>
-                <span className="text-xs font-extrabold text-black uppercase tracking-wider block mb-1">
-                  Aviation &amp; Commerce
-                </span>
-                <div className="grid grid-cols-1 gap-1 pl-2">
-                  {[...aviationDepts, ...commerceDepts].map((d) => (
-                    <Link
-                      key={d.id}
-                      href={d.href}
-                      className="py-1 text-sm font-medium text-black hover:text-black flex items-center gap-2"
-                      onClick={closeMobile}
-                    >
-                      <span className="w-1.5 h-1.5 rounded-full bg-[#FFD700] shrink-0" />
-                      <span>{d.label}</span>
-                    </Link>
-                  ))}
+                        {isDeptOpen && (
+                          <div className="px-3 pb-2.5 pt-1 border-t border-slate-100 flex flex-col gap-1">
+                            {dept.items.map((d) => (
+                              <Link
+                                key={d.id}
+                                href={d.href}
+                                className="py-1.5 text-sm font-medium text-slate-800 hover:text-[#0334A0] flex items-center gap-2"
+                                onClick={closeMobile}
+                              >
+                                <span className="w-1.5 h-1.5 rounded-full bg-[#FFD700] shrink-0" />
+                                <span>{d.label}</span>
+                              </Link>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
-              </div>
+              )}
             </div>
 
-            <Link
-              href="/placements"
-              className="p-3 text-base font-semibold text-black rounded-xl hover:bg-slate-100 hover:text-black"
-              onClick={closeMobile}
-            >
-              100% Placements Track Record
-            </Link>
+            {/* 3. Clubs & NCC */}
             <Link
               href="/clubs"
-              className="p-3 text-base font-semibold text-black rounded-xl hover:bg-slate-100 hover:text-black"
+              className="p-3.5 text-base font-bold text-[#021B4E] rounded-xl hover:bg-slate-100"
               onClick={closeMobile}
             >
-              Clubs, NCC &amp; NSS Outreach
-            </Link>
-            <Link
-              href="/chronicle"
-              className="p-3 text-base font-semibold text-black rounded-xl hover:bg-slate-100 hover:text-black"
-              onClick={closeMobile}
-            >
-              Campus Chronicle &amp; Events
+              Clubs &amp; NCC
             </Link>
 
-            <div className="mt-6 pt-6 border-t border-slate-200 flex flex-col gap-3">
+            {/* 4. Placements */}
+            <Link
+              href="/placements"
+              className="p-3.5 text-base font-bold text-[#021B4E] rounded-xl hover:bg-slate-100"
+              onClick={closeMobile}
+            >
+              Placements
+            </Link>
+
+            {/* 5. Chronicle */}
+            <Link
+              href="/chronicle"
+              className="p-3.5 text-base font-bold text-[#021B4E] rounded-xl hover:bg-slate-100"
+              onClick={closeMobile}
+            >
+              Chronicle
+            </Link>
+
+            {/* 6. Apply Now 2026 (Matches Desktop CTA) */}
+            <div className="mt-4 pt-4 border-t border-slate-200">
               <Link
                 href="/apply"
-                className="gold-shimmer-btn w-full text-center py-3.5 rounded-xl text-sm font-bold flex items-center justify-center gap-2"
+                className="w-full py-3.5 rounded-tl-[10px] rounded-br-[10px] text-sm font-bold text-[#FFD700] bg-[#021B4E] border border-[#FFD700] flex items-center justify-center gap-2"
                 onClick={closeMobile}
               >
-                <span>Apply Online for 2026</span>
+                <span>Apply Now 2026</span>
+                <ArrowRight className="w-4 h-4" />
               </Link>
-              <a
-                href="tel:+918072297109"
-                className="w-full text-center py-3 rounded-xl text-sm font-semibold text-white bg-[#021B4E] border border-[#0334A0]/50 flex items-center justify-center gap-2"
-              >
-                <Phone className="w-4 h-4" />
-                <span>Call Admissions: +91 80722 97109</span>
-              </a>
             </div>
           </div>
         </div>
