@@ -216,7 +216,7 @@ export default function Navbar() {
           }`}
           aria-label="Main Navigation"
         >
-          <div className="max-w-[1440px] mx-auto px-4 sm:px-6 flex items-center justify-between">
+          <div className="w-full max-w-[96vw] 2xl:max-w-[94vw] mx-auto px-4 sm:px-8 lg:px-12 xl:px-16 flex items-center justify-between">
             {/* 1. College Seal Branding */}
             <Link
               href="/"

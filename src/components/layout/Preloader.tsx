@@ -4,10 +4,20 @@ import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 
 export default function Preloader() {
-  const [visible, setVisible] = useState(true);
+  const [visible, setVisible] = useState(() => {
+    if (typeof window !== "undefined") {
+      return !(window as unknown as { __preloaderDone?: boolean }).__preloaderDone;
+    }
+    return true;
+  });
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    if ((window as unknown as { __preloaderDone?: boolean }).__preloaderDone) {
+      window.dispatchEvent(new CustomEvent("preloader:done"));
+      return;
+    }
+
     const preloader = containerRef.current;
     if (!preloader) {
       window.dispatchEvent(new CustomEvent("preloader:done"));
@@ -26,7 +36,6 @@ export default function Preloader() {
     const shockRight = preloader.querySelector<HTMLDivElement>("#krShockRight");
     const sealStage = preloader.querySelector<HTMLDivElement>("#krSealStage");
     const backdrop = preloader.querySelector<HTMLDivElement>("#krPreloaderBg");
-    const skipBtn = preloader.querySelector<HTMLButtonElement>("#krSkipBtn");
 
     // 1. CONTINUOUS ROTATION OF THE OUTER RING ONLY
     // Center Goddess Saraswati portrait stays 100% upright & static.
@@ -128,17 +137,10 @@ export default function Preloader() {
       window.dispatchEvent(new CustomEvent("preloader:done"));
     }
 
-    const handleSkip = () => {
-      finishPreloader();
-    };
-
-    skipBtn?.addEventListener("click", handleSkip);
-
     return () => {
       clearTimeout(safetyTimer);
       ringRotateTween.kill();
       masterTl.kill();
-      skipBtn?.removeEventListener("click", handleSkip);
       document.documentElement.classList.remove("kr-preloader-locked");
       document.body.classList.remove("kr-preloader-locked");
     };
@@ -241,16 +243,6 @@ export default function Preloader() {
 
         </div>
       </div>
-
-      {/* Skip Button */}
-      <button
-        id="krSkipBtn"
-        type="button"
-        className="absolute bottom-6 right-6 px-3.5 py-1 rounded-tl-[6px] rounded-br-[6px] bg-white/10 hover:bg-[#FBF2D4] text-white hover:text-[#021B4E] border border-white/20 hover:border-[#C59B27] text-[11px] font-bold tracking-wider uppercase transition-all duration-200 cursor-pointer shadow-none z-40 pointer-events-auto"
-        aria-label="Skip opening animation"
-      >
-        Skip &rarr;
-      </button>
     </div>
   );
 }

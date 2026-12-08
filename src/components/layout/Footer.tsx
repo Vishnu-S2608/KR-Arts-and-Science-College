@@ -38,7 +38,7 @@ export default function Footer() {
         </span>
       </div>
 
-      <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+      <div className="w-full max-w-[96vw] 2xl:max-w-[94vw] mx-auto px-4 sm:px-8 lg:px-12 xl:px-16 relative z-10">
         {/* 3. MULTI-COLUMN GRID (Spacious, department section removed, map & address prominently enlarged) */}
         <div className="py-10 lg:py-12 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
           {/* Column 1: Institutional Trust & Sacred Motto (Span 4) */}
@@ -325,7 +325,9 @@ export default function Footer() {
                       Campus Address
                     </strong>
                     <p className="leading-relaxed text-slate-300 text-xs sm:text-[13px]">
-                      P. Thambipatti, Peraiyur Tk, Via T. Kallupatti, Madurai – 625 703, Tamil Nadu, India.
+                      P. Thambipatti, Peraiyur Tk, Via T. Kallupatti,
+                      <br />
+                      Madurai &ndash; <span className="whitespace-nowrap">625 703</span>, Tamil Nadu, India.
                     </p>
                   </div>
                 </div>

@@ -1,8 +1,12 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { ArrowRight, FolderOpen } from "lucide-react";
 
 interface FestivalMilestone {
   id: string;
@@ -117,192 +121,395 @@ const CHRONICLES_DATA: FestivalMilestone[] = [
 
 const YEAR_FILTERS = [
   { key: "all", label: "All Chronicles" },
-  { key: "2025-26", label: "Academic Year 2025-26" },
-  { key: "2024-25", label: "Academic Year 2024-25" },
-  { key: "2022-23", label: "Establishment 2022-23" },
+  { key: "2025-26", label: "2025-26" },
+  { key: "2024-25", label: "2024-25" },
+  { key: "2022-23", label: "2022-23" },
 ];
 
-export default function ChronicleSection() {
-  const [selectedYear, setSelectedYear] = useState<string>("all");
-  const marqueeRef = useRef<HTMLDivElement>(null);
+function easeInOutCubic(t: number): number {
+  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+}
 
-  const filteredChronicles =
+function lerp(a: number, b: number, t: number): number {
+  return a + (b - a) * t;
+}
+
+export default function ChronicleSection() {
+  const router = useRouter();
+  const [selectedYear, setSelectedYear] = useState<string>("all");
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const [isFolderInteractive, setIsFolderInteractive] = useState<boolean>(false);
+
+  const trackRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const leftPanelRef = useRef<HTMLDivElement>(null);
+  const folderRef = useRef<HTMLDivElement>(null);
+  const slotRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const cardRefs = useRef<(HTMLAnchorElement | null)[]>([]);
+  const progressRef = useRef<number>(0);
+
+  const filteredChronicles = (
     selectedYear === "all"
       ? CHRONICLES_DATA
-      : CHRONICLES_DATA.filter((item) => item.year === selectedYear);
+      : CHRONICLES_DATA.filter((item) => item.year === selectedYear)
+  ).slice(0, 6);
 
-  // Keep marquee only when 4 or more cards exist
-  const hasMarquee = filteredChronicles.length >= 4;
+  const activeCard =
+    filteredChronicles.find((item) => item.id === hoveredId) ?? null;
 
-  const displayItems = hasMarquee
-    ? [
-        ...filteredChronicles,
-        ...filteredChronicles,
-        ...filteredChronicles,
-        ...filteredChronicles,
-      ]
-    : filteredChronicles;
+  const applyScrollTransforms = useCallback(
+    (rawProgress: number) => {
+      const stageEl = stageRef.current;
+      if (!stageEl) return;
 
-  const scrollLeft = () => {
-    if (marqueeRef.current) {
-      marqueeRef.current.scrollBy({ left: -290, behavior: "smooth" });
-    }
-  };
+      const stageRect = stageEl.getBoundingClientRect();
+      const stageW = stageRect.width;
+      const stageH = stageRect.height;
+      if (stageW === 0 || stageH === 0) return;
 
-  const scrollRight = () => {
-    if (marqueeRef.current) {
-      marqueeRef.current.scrollBy({ left: 290, behavior: "smooth" });
-    }
-  };
+      const isCompact = stageW < 1024;
 
-  const renderCard = (item: FestivalMilestone, idx: number) => (
-    <div
-      key={`${item.id}-${idx}`}
-      className="group block w-[250px] sm:w-[275px] md:w-[295px] shrink-0 bg-white rounded-tl-[20px] rounded-br-[20px] rounded-tr-none rounded-bl-none border-2 border-slate-200/90 hover:border-[#FFD700] hover:-translate-y-2 transition-all duration-300 overflow-hidden shadow-none flex flex-col justify-between cursor-pointer"
-    >
-      {/* Top Accent Line */}
-      <div className="h-[2.5px] bg-gradient-to-r from-transparent via-[#FFD700]/0 to-transparent group-hover:via-[#FFD700] transition-all duration-500 pointer-events-none" />
+      const tCascade = easeInOutCubic(
+        Math.min(1, Math.max(0, rawProgress / 0.4))
+      );
+      const tFolder = easeInOutCubic(
+        Math.min(1, Math.max(0, (rawProgress - 0.4) / 0.42))
+      );
+      const tPanels = easeInOutCubic(
+        Math.min(1, Math.max(0, (rawProgress - 0.56) / 0.24))
+      );
 
-      <div className="flex flex-col h-full">
-        {/* 1. FULL IMAGE VIEW (Unobscured full view without cutout curve or center badge) */}
-        <div className="relative h-[200px] sm:h-[220px] w-full bg-slate-900 overflow-hidden shrink-0 border-b border-slate-100">
-          <Image
-            src={item.image}
-            alt={item.title}
-            fill
-            sizes="295px"
-            className="object-cover object-center group-hover:scale-108 transition-transform duration-700 ease-out"
-          />
-          {/* Subtle top scrim for badge legibility only */}
-          <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-transparent to-transparent pointer-events-none" />
+      if (leftPanelRef.current) {
+        gsap.set(leftPanelRef.current, {
+          opacity: tPanels,
+          y: lerp(24, 0, tPanels),
+          pointerEvents: tPanels > 0.6 ? "auto" : "none",
+        });
+      }
 
-          {/* Header Badges placed cleanly in corners */}
-          <div className="relative z-10 flex items-center justify-between p-3.5">
-            <span className="px-2.5 py-1 rounded-tl-[6px] rounded-br-[6px] text-[9.5px] font-bold bg-[#021B4E]/95 text-[#FFD700] border border-[#FFD700]/60 uppercase tracking-wider backdrop-blur-sm shadow-none">
-              {item.category}
-            </span>
-            <span className="text-[10px] font-mono font-bold text-white/95 bg-black/60 px-2.5 py-1 rounded-tl-[6px] rounded-br-[6px] backdrop-blur-sm border border-white/25">
-              {item.year}
-            </span>
-          </div>
-        </div>
+      if (folderRef.current) {
+        gsap.set(folderRef.current, {
+          opacity: tPanels,
+          scale: lerp(0.95, 1, tPanels),
+          pointerEvents: tPanels > 0.6 ? "auto" : "none",
+        });
+      }
 
-        {/* 2. CARD BODY: TITLE ONLY (Sentences below heading removed per user request) */}
-        <div className="p-4 sm:p-5 text-center flex items-center justify-center flex-1 min-h-[68px]">
-          <h3 className="font-heading text-sm sm:text-base font-bold text-black group-hover:text-black transition-colors leading-snug">
-            {item.title}
-          </h3>
-        </div>
-      </div>
-    </div>
+      const count = filteredChronicles.length;
+      const fanRotations = [-11, -7, -3, 1.5, 5.5, 9.5];
+      const cascadeRotations = [-2, -1, 0, 0, 1, 2];
+
+      for (let i = 0; i < count; i++) {
+        const cardEl = cardRefs.current[i];
+        const slotEl = slotRefs.current[i];
+        if (!cardEl || !slotEl) continue;
+
+        const slotRect = slotEl.getBoundingClientRect();
+        const cardW = slotRect.width || 160;
+        const cardH = slotRect.height || 140;
+
+        // Target 3: Exact grid slot inside the folder
+        const x3 = slotRect.left - stageRect.left;
+        const y3 = slotRect.top - stageRect.top;
+
+        // Target 1: Center fanned stack
+        const centerX = stageW * 0.5 - cardW * 0.5;
+        const centerY = stageH * 0.5 - cardH * 0.5;
+        const mid = (count - 1) / 2;
+        const fanSpreadX = isCompact ? 8 : 14;
+        const x1 = centerX + (i - mid) * fanSpreadX;
+        const y1 = centerY + Math.abs(i - mid) * 3 - (count - 1 - i) * 3;
+        const r1 = fanRotations[i] ?? 0;
+
+        // Target 2: Diagonal cascade from top-left to bottom-right
+        const norm = count > 1 ? i / (count - 1) : 0.5;
+        const x2 = stageW * 0.04 + norm * (stageW * 0.88 - cardW);
+        const y2 = stageH * 0.06 + norm * (stageH * 0.86 - cardH);
+        const r2 = cascadeRotations[i] ?? 0;
+
+        let x: number;
+        let y: number;
+        let rot: number;
+        let scale: number;
+
+        if (rawProgress <= 0.4) {
+          x = lerp(x1, x2, tCascade);
+          y = lerp(y1, y2, tCascade);
+          rot = lerp(r1, r2, tCascade);
+          scale = lerp(isCompact ? 1.12 : 1.16, 1.05, tCascade);
+        } else {
+          x = lerp(x2, x3, tFolder);
+          y = lerp(y2, y3, tFolder);
+          rot = lerp(r2, 0, tFolder);
+          scale = lerp(1.05, 1, tFolder);
+        }
+
+        gsap.set(cardEl, {
+          x,
+          y,
+          width: cardW,
+          height: cardH,
+          rotation: rot,
+          scale,
+          zIndex: rawProgress < 0.72 ? 20 + i : 20,
+        });
+      }
+    },
+    [filteredChronicles.length]
   );
+
+  useEffect(() => {
+    gsap.registerPlugin(ScrollTrigger);
+    if (!trackRef.current) return;
+
+    applyScrollTransforms(progressRef.current);
+
+    const trigger = ScrollTrigger.create({
+      trigger: trackRef.current,
+      start: "top top+=68",
+      end: "bottom bottom",
+      scrub: 0.45,
+      onUpdate: (self) => {
+        progressRef.current = self.progress;
+        applyScrollTransforms(self.progress);
+        setIsFolderInteractive(self.progress >= 0.72);
+      },
+    });
+
+    const handleResize = () => {
+      applyScrollTransforms(progressRef.current);
+      ScrollTrigger.refresh();
+    };
+
+    window.addEventListener("resize", handleResize);
+
+    return () => {
+      window.removeEventListener("resize", handleResize);
+      trigger.kill();
+    };
+  }, [applyScrollTransforms]);
+
+  useEffect(() => {
+    const id = requestAnimationFrame(() => {
+      applyScrollTransforms(progressRef.current);
+    });
+    return () => cancelAnimationFrame(id);
+  }, [selectedYear, applyScrollTransforms]);
 
   return (
     <section
-      className="py-16 sm:py-20 lg:py-24 bg-white border-t border-slate-100 relative overflow-hidden"
+      className="bg-[#FDFCF7] border-t border-slate-200/80 relative"
       id="chronicle"
       aria-label="SPARK Festival & Documented Campus Milestones"
     >
-      <div className="max-w-[1420px] mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Section Header */}
-        <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6 mb-10 sm:mb-12">
-          <div>
-            <div className="flex items-center gap-3 mb-2.5">
-              <span className="w-8 sm:w-12 h-[2px] bg-[#FFD700] rounded-full" />
-              <span className="text-[11px] sm:text-xs font-bold tracking-widest text-black uppercase">
-                Annual Innovation Symposia &bull; Campus Milestones
-              </span>
-            </div>
-            <h2 className="font-heading text-3xl sm:text-4xl md:text-5xl font-bold text-black tracking-tight">
-              SPARK Festival &amp; Documented Milestones
-            </h2>
-          </div>
+      {/* ALL DEVICES: 3-Stage Scroll-Driven Fan -> Cascade -> Folder Choreography */}
+      <div
+        ref={trackRef}
+        className="relative h-[225vh] lg:h-[270vh]"
+      >
+        <div className="sticky top-[64px] lg:top-[72px] h-[calc(100vh-64px)] lg:h-[calc(100vh-72px)] w-full overflow-hidden flex items-center">
+          <div className="absolute inset-0 pointer-events-none bg-[radial-gradient(circle_at_75%_45%,rgba(2,27,78,0.06),transparent_60%)]" />
 
-          {/* Manual Scroll Controls (Visible only when marquee is active) */}
-          <div className="flex items-center gap-3 shrink-0 self-start md:self-auto">
-            {hasMarquee && (
-              <>
-                <button
-                  type="button"
-                  onClick={scrollLeft}
-                  aria-label="Scroll milestones left"
-                  className="w-10 h-10 rounded-tl-[10px] rounded-br-[10px] rounded-tr-none rounded-bl-none border border-slate-300 hover:border-[#FFD700] bg-white text-black hover:text-black hover:bg-[#FBF2D4] font-bold text-sm flex items-center justify-center transition-all shadow-none cursor-pointer"
-                >
-                  &larr;
-                </button>
-                <button
-                  type="button"
-                  onClick={scrollRight}
-                  aria-label="Scroll milestones right"
-                  className="w-10 h-10 rounded-tl-[10px] rounded-br-[10px] rounded-tr-none rounded-bl-none border border-slate-300 hover:border-[#FFD700] bg-white text-black hover:text-black hover:bg-[#FBF2D4] font-bold text-sm flex items-center justify-center transition-all shadow-none cursor-pointer"
-                >
-                  &rarr;
-                </button>
-              </>
-            )}
-
-            <Link
-              href="/chronicle"
-              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-tl-[10px] rounded-br-[10px] rounded-tr-none rounded-bl-none text-xs sm:text-sm font-bold text-[#FFD700] bg-[#021B4E] hover:bg-[#FBF2D4] hover:text-black border border-[#FFD700] transition-all duration-300 shadow-none ml-1"
+          <div
+            ref={stageRef}
+            className="relative w-full max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-12 py-3 lg:py-0 lg:h-[540px] flex flex-col lg:flex-row items-stretch lg:items-center justify-center lg:justify-between gap-4 lg:gap-8"
+          >
+            {/* LEFT / TOP: Dynamic Milestone Story Panel */}
+            <div
+              ref={leftPanelRef}
+              className="w-full lg:w-[40%] shrink-0 opacity-0 flex flex-col justify-center z-10"
             >
-              <span>All Chronicles &amp; Archives</span>
-              <span>&rarr;</span>
-            </Link>
-          </div>
-        </div>
+              <div>
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#021B4E] text-[#FFD700] border border-[#C59B27]/50 text-[9.5px] sm:text-[10px] font-bold tracking-widest uppercase mb-2.5 lg:mb-5">
+                  <FolderOpen className="w-3.5 h-3.5" />
+                  <span>
+                    {activeCard
+                      ? `${activeCard.category} • ${activeCard.year}`
+                      : "Annual Innovation Symposia • Milestones"}
+                  </span>
+                </div>
 
-        {/* Year Filter Pills */}
-        <div className="flex items-center gap-2.5 flex-wrap mb-10 overflow-x-auto pb-2 scrollbar-none">
-          {YEAR_FILTERS.map((f) => {
-            const isActive = selectedYear === f.key;
-            return (
-              <button
-                key={f.key}
-                type="button"
-                onClick={() => setSelectedYear(f.key)}
-                className={`px-4 sm:px-5 py-2 rounded-tl-[10px] rounded-br-[10px] rounded-tr-none rounded-bl-none text-xs font-bold transition-all duration-200 cursor-pointer shadow-none whitespace-nowrap ${
-                  isActive
-                    ? "bg-[#021B4E] text-[#FFD700] border-2 border-[#FFD700]"
-                    : "bg-slate-100 text-black hover:bg-[#FBF2D4] hover:text-black border border-slate-200/90"
-                }`}
-              >
-                {f.label}
-              </button>
-            );
-          })}
+                <h2 className="font-heading text-xl sm:text-2xl lg:text-3xl xl:text-4xl font-bold text-[#021B4E] tracking-tight leading-[1.12] lg:min-h-[84px]">
+                  {activeCard
+                    ? activeCard.title
+                    : "SPARK Festival & Documented Milestones"}
+                </h2>
+
+                <p className="mt-2 lg:mt-4 text-xs sm:text-sm xl:text-[15px] text-slate-600 leading-relaxed line-clamp-2 lg:line-clamp-none lg:min-h-[88px]">
+                  {activeCard
+                    ? activeCard.description
+                    : "Every milestone holds a story. Hover or tap any card inside the folder to inspect its full details, academic year, and highlights."}
+                </p>
+
+                <div className="mt-3 lg:mt-6 flex items-center gap-3">
+                  <Link
+                    href={activeCard ? activeCard.href : "/chronicle"}
+                    className="inline-flex items-center gap-2 px-4 sm:px-5 py-2 sm:py-2.5 rounded-tl-[12px] rounded-br-[12px] rounded-tr-none rounded-bl-none text-xs xl:text-sm font-bold text-[#FFD700] bg-[#021B4E] hover:bg-[#0334A0] border border-[#C59B27] transition-all duration-300 active:scale-[0.98]"
+                  >
+                    <span>
+                      {activeCard
+                        ? "Explore Milestone"
+                        : "All Chronicles & Archives"}
+                    </span>
+                    <ArrowRight className="w-4 h-4" />
+                  </Link>
+                </div>
+              </div>
+            </div>
+
+            {/* RIGHT / BOTTOM: Folder Container */}
+            <div
+              ref={folderRef}
+              className="w-full lg:w-[57%] shrink-0 opacity-0 bg-[#0B1528] rounded-[20px] lg:rounded-[24px] border border-[#C59B27]/40 p-3 sm:p-4 shadow-2xl z-10"
+            >
+              {/* Folder Top Header Bar */}
+              <div className="flex items-center justify-between gap-2 px-1 pb-2.5 sm:pb-3 flex-wrap">
+                <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+                  <span className="hidden sm:inline text-xs font-bold tracking-wider uppercase text-slate-300">
+                    Collect
+                  </span>
+                  <span className="hidden sm:inline text-slate-600">/</span>
+                  <div className="flex items-center gap-1 sm:gap-1.5 flex-wrap">
+                    {YEAR_FILTERS.map((f) => {
+                      const isActive = selectedYear === f.key;
+                      return (
+                        <button
+                          key={f.key}
+                          type="button"
+                          onClick={() => {
+                            setSelectedYear(f.key);
+                            setHoveredId(null);
+                          }}
+                          className={`px-2 sm:px-2.5 py-1 rounded-full text-[9.5px] sm:text-[10px] font-bold transition-all cursor-pointer active:scale-95 ${
+                            isActive
+                              ? "bg-[#FFD700] text-[#021B4E]"
+                              : "bg-white/10 text-slate-300 hover:bg-white/20"
+                          }`}
+                        >
+                          {f.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <Link
+                  href="/chronicle"
+                  className="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1 rounded-full bg-white text-[#021B4E] hover:bg-[#FFD700] text-[10px] sm:text-[11px] font-bold transition-colors shrink-0"
+                >
+                  <span>+ Archive</span>
+                </Link>
+              </div>
+
+              {/* Folder Tab + Inner Body */}
+              <div className="relative">
+                <div className="inline-flex items-center gap-2 bg-[#050B18] text-[#FFD700] text-[10px] sm:text-[11px] font-bold tracking-wide px-3.5 sm:px-4 py-1 sm:py-1.5 rounded-t-xl border-t border-x border-white/10">
+                  <span>Campus Chronicles</span>
+                </div>
+
+                <div className="bg-[#050B18] rounded-b-2xl rounded-tr-2xl border border-white/10 p-2.5 sm:p-3.5">
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3.5">
+                    {filteredChronicles.map((item, idx) => (
+                      <div
+                        key={`slot-${item.id}`}
+                        ref={(el) => {
+                          slotRefs.current[idx] = el;
+                        }}
+                        className="h-[105px] sm:h-[140px] lg:h-[185px] rounded-xl"
+                      />
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* FLOATING ANIMATED CARDS LAYER */}
+            {filteredChronicles.map((item, idx) => {
+              const isHovered = hoveredId === item.id;
+              return (
+                <Link
+                  key={item.id}
+                  href={item.href}
+                  ref={(el) => {
+                    cardRefs.current[idx] = el;
+                  }}
+                  onMouseEnter={() => {
+                    if (isFolderInteractive) setHoveredId(item.id);
+                  }}
+                  onMouseLeave={() => {
+                    if (isFolderInteractive) setHoveredId(null);
+                  }}
+                  onClick={(e) => {
+                    if (!isFolderInteractive) {
+                      e.preventDefault();
+                      return;
+                    }
+                    // On touch devices: first tap previews story in top panel, second tap navigates
+                    if (
+                      typeof window !== "undefined" &&
+                      window.matchMedia("(hover: none)").matches &&
+                      hoveredId !== item.id
+                    ) {
+                      e.preventDefault();
+                      setHoveredId(item.id);
+                      return;
+                    }
+                    router.push(item.href);
+                  }}
+                  style={{ position: "absolute", top: 0, left: 0 }}
+                  className={`group rounded-xl overflow-hidden bg-white border-2 transition-[border-color,box-shadow] duration-200 select-none active:scale-[0.97] ${
+                    isHovered
+                      ? "border-[#FFD700] shadow-[0_0_24px_rgba(255,215,0,0.35)]"
+                      : "border-white/80 shadow-xl"
+                  } ${isFolderInteractive ? "cursor-pointer" : "pointer-events-none"}`}
+                >
+                  <div className="relative w-full h-full bg-slate-900">
+                    <Image
+                      src={item.image}
+                      alt={item.title}
+                      fill
+                      sizes="(max-width: 640px) 180px, 240px"
+                      className="object-cover object-center group-hover:scale-105 transition-transform duration-500"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#021B4E]/95 via-[#021B4E]/25 to-black/30" />
+
+                    <div className="relative z-10 flex items-center justify-between p-1.5 sm:p-2.5">
+                      <span className="px-1.5 sm:px-2 py-0.5 rounded-md text-[8px] sm:text-[9px] font-bold bg-[#021B4E]/90 text-[#FFD700] border border-[#FFD700]/50 uppercase tracking-wider truncate max-w-[70%]">
+                        {item.badgeLabel}
+                      </span>
+                      <span className="text-[8px] sm:text-[9px] font-mono font-bold text-white/90 bg-black/55 px-1 sm:px-1.5 py-0.5 rounded">
+                        {item.year}
+                      </span>
+                    </div>
+
+                    <div className="absolute bottom-0 inset-x-0 p-2 sm:p-2.5 z-10">
+                      <h3 className="font-heading text-[10px] sm:text-xs font-bold text-white leading-snug line-clamp-2">
+                        {item.title}
+                      </h3>
+                    </div>
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
         </div>
       </div>
 
-      {/* CARDS DISPLAY: Smooth Marquee if 4 or more cards, clean static grid if fewer */}
-      {hasMarquee ? (
-        <div
-          ref={marqueeRef}
-          className="w-full overflow-x-auto scrollbar-none py-6 px-4 sm:px-6 md:px-8 cursor-grab active:cursor-grabbing"
-        >
-          <div className="animate-chronicle-marquee gap-8 sm:gap-10 md:gap-12 lg:gap-14 flex items-stretch">
-            {displayItems.map((item, idx) => renderCard(item, idx))}
-          </div>
-        </div>
-      ) : (
-        <div className="max-w-[1420px] mx-auto px-4 sm:px-6 lg:px-8 py-4">
-          <div className="flex flex-wrap items-stretch justify-start gap-8 sm:gap-10 md:gap-12 lg:gap-14">
-            {filteredChronicles.map((item, idx) => renderCard(item, idx))}
-          </div>
-        </div>
-      )}
-
       {/* STRATEGIC BILATERAL MOUS SECTION (1 x 2 Side-by-Side Layout, Compact) */}
-      <div className="max-w-[1420px] mx-auto px-4 sm:px-6 lg:px-8 mt-12 pt-8 border-t border-slate-200/80" id="global">
+      <div
+        className="w-full max-w-[96vw] 2xl:max-w-[94vw] mx-auto px-4 sm:px-8 lg:px-12 xl:px-16 pb-16 pt-8 border-t border-slate-200/80"
+        id="global"
+      >
         <div className="flex items-center justify-center gap-3 mb-6">
           <span className="w-8 sm:w-12 h-[2px] bg-[#FFD700] rounded-full" />
-          <span className="text-[11px] sm:text-xs font-bold tracking-widest text-black uppercase">
+          <span className="text-[11px] sm:text-xs font-bold tracking-widest text-black uppercase text-center">
             Strategic Bilateral MoUs &amp; Global Linkages
           </span>
           <span className="w-8 sm:w-12 h-[2px] bg-[#FFD700] rounded-full" />
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6">
-          {/* Banner 1: Thailand MoU (Shinawatra University) */}
+          {/* Banner 1: Thailand MoU */}
           <div className="bg-white border-2 border-slate-200/90 hover:border-[#FFD700] rounded-tl-[20px] rounded-br-[20px] rounded-tr-none rounded-bl-none overflow-hidden transition-all duration-300 shadow-none flex flex-col sm:flex-row items-stretch relative group">
             <div className="w-full sm:w-[150px] lg:w-[165px] relative overflow-hidden bg-[#021B4E] border-b-2 sm:border-b-0 sm:border-r-2 border-[#FFD700] shrink-0 min-h-[140px] sm:min-h-0">
               <Image
@@ -333,11 +540,15 @@ export default function ChronicleSection() {
 
                 <h3 className="font-heading text-sm sm:text-base font-bold text-black tracking-tight leading-snug">
                   KR Arts &amp; Science Partners with{" "}
-                  <span className="italic text-[#D4AF37]">Shinawatra Univ, Thailand</span>
+                  <span className="italic text-[#D4AF37]">
+                    Shinawatra Univ, Thailand
+                  </span>
                 </h3>
 
                 <p className="mt-1.5 text-xs text-black leading-relaxed line-clamp-2">
-                  Bilateral treaty formalized at ICIRI 2026 opening cross-border research collaboration, faculty exchange, and dual academic progression.
+                  Bilateral treaty formalized at ICIRI 2026 opening cross-border
+                  research collaboration, faculty exchange, and dual academic
+                  progression.
                 </p>
               </div>
 
@@ -386,11 +597,15 @@ export default function ChronicleSection() {
 
                 <h3 className="font-heading text-sm sm:text-base font-bold text-black tracking-tight leading-snug">
                   Strategic Academic MoU with{" "}
-                  <span className="italic text-[#D4AF37]">LKP Academy (Aviation)</span>
+                  <span className="italic text-[#D4AF37]">
+                    LKP Academy (Aviation)
+                  </span>
                 </h3>
 
                 <p className="mt-1.5 text-xs text-black leading-relaxed line-clamp-2">
-                  Direct airline ground operations immersion, live airport terminal management training, and ticketing certifications for BBA students.
+                  Direct airline ground operations immersion, live airport
+                  terminal management training, and ticketing certifications for
+                  BBA students.
                 </p>
               </div>
 

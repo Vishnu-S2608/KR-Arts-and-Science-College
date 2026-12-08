@@ -212,9 +212,6 @@ export default function PlacementsPage() {
                   <h3 className="font-heading text-xs sm:text-[13px] font-bold text-slate-900 group-hover:text-[#0334A0] transition-colors leading-snug truncate" title={company.name}>
                     {company.name}
                   </h3>
-                  <p className="mt-1 text-[10px] text-slate-500 leading-tight line-clamp-2" title={company.roles}>
-                    {company.roles}
-                  </p>
                 </div>
               </div>
             ))}
@@ -236,9 +233,6 @@ export default function PlacementsPage() {
               <h2 className="font-heading text-2xl sm:text-3xl md:text-4xl font-bold text-slate-900 tracking-tight">
                 Inaugural Batch Placed Scholars
               </h2>
-              <p className="text-xs sm:text-sm text-slate-600 mt-1 max-w-xl">
-                Continuous marquee showcase of all 18 graduating scholars and their corporate offer achievements. Hover over any card to pause.
-              </p>
             </div>
 
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-tl-[10px] rounded-br-[10px] rounded-tr-none rounded-bl-none bg-[#021B4E] text-[#F5B83D] border border-[#C59B27] text-xs font-bold shadow-none">
