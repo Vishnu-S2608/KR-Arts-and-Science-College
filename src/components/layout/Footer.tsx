@@ -23,9 +23,9 @@ export default function Footer() {
       <div className="absolute bottom-0 left-10 w-[500px] h-[250px] bg-[#FFD700]/15 blur-[130px] rounded-full pointer-events-none" />
 
       {/* 1. OUTLINE-ONLY COLLEGE NAME (Back to normal Verdana style) */}
-      <div className="overflow-hidden select-none pointer-events-none pt-2 pb-6 text-center">
+      <div className="overflow-hidden select-none pointer-events-none pt-2 pb-6 px-4 text-center">
         <span
-          className="footer-outline-title font-extrabold text-4xl sm:text-6xl md:text-8xl lg:text-[104px] tracking-wider uppercase text-transparent inline-block whitespace-nowrap"
+          className="footer-outline-title font-extrabold text-4xl sm:text-6xl md:text-8xl lg:text-[104px] leading-tight tracking-wider uppercase text-transparent inline-block sm:whitespace-nowrap"
           style={{
             fontFamily: '"Verdana", Geneva, Tahoma, sans-serif',
             fontWeight: 800,
@@ -34,7 +34,8 @@ export default function Footer() {
             filter: "drop-shadow(0 0 10px rgba(255, 215, 0, 0.40))",
           }}
         >
-          KR ARTS &amp; SCIENCE
+          KR ARTS &amp; <br className="sm:hidden" />
+          SCIENCE
         </span>
       </div>
 
